@@ -1,0 +1,168 @@
+# Monta o Bytedesk para Windows a partir do codigo oficial do RustDesk + scripts/marca.py.
+# Passos e versoes seguem .github/workflows/flutter-build.yml do RustDesk 1.5.5.
+name: Montar Bytedesk (Windows)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: montar
+env:
+  RUSTDESK: "1.5.5"
+  RUST_VERSION: "1.75"
+  LLVM_VERSION: "15.0.6"
+  FLUTTER_VERSION: "3.24.5"
+  VCPKG_COMMIT_ID: "9e593bb18ea69cc5095e012465dcd675a822ed0d"
+  VCPKG_BINARY_SOURCES: "clear"
+jobs:
+  ponte:
+    name: Gerar ponte Flutter/Rust
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with: { repository: rustdesk/rustdesk, ref: "refs/tags/1.5.5", submodules: recursive, persist-credentials: false }
+      - run: |
+          sudo apt-get update -y
+          sudo apt-get install -y ca-certificates clang cmake curl gcc git g++ libclang-dev libgtk-3-dev llvm-dev nasm ninja-build pkg-config wget
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
+        with: { toolchain: "1.75", targets: x86_64-unknown-linux-gnu, components: rustfmt }
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with: { channel: stable, flutter-version: "3.22.3" }
+      - shell: bash
+        run: |
+          cargo install cargo-expand --version 1.0.95 --locked
+          cargo install flutter_rust_bridge_codegen --version 1.80.1 --features "uuid" --locked
+          sed -i -e 's/extended_text: 14.0.0/extended_text: 13.0.0/g' flutter/pubspec.yaml
+          git apply .github/patches/flutter_3.22_bridge_pubspec.lock.diff
+          pushd flutter && flutter pub get --enforce-lockfile && popd
+          ~/.cargo/bin/flutter_rust_bridge_codegen --rust-input ./src/flutter_ffi.rs --dart-output ./flutter/lib/generated_bridge.dart --c-output ./flutter/macos/Runner/bridge_generated.h
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ponte
+          retention-days: 3
+          path: |
+            ./src/bridge_generated.rs
+            ./src/bridge_generated.io.rs
+            ./flutter/lib/generated_bridge.dart
+            ./flutter/lib/generated_bridge.freezed.dart
+
+  privacidade:
+    name: Montar DLL de tela de privacidade
+    runs-on: windows-2022
+    steps:
+      - uses: microsoft/setup-msbuild@6fb02220983dee41ce7ae257b6f4d8f9bf5ed4ce # v2
+      - run: |
+          git clone https://github.com/rustdesk-org/RustDeskTempTopMostWindow src
+          cd src
+          git checkout ecd8d6a139eee76845ea66423fb739af450fda90
+          msbuild WindowInjection/WindowInjection.vcxproj -p:Configuration=Release -p:Platform=x64 /p:TargetVersion=Windows10
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with: { name: privacidade, retention-days: 3, if-no-files-found: error, path: src/WindowInjection/x64/Release/WindowInjection.dll }
+
+  montar:
+    name: ${{ matrix.versao }}
+    needs: [ponte, privacidade]
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        versao: [BytedeskSuporte, Bytedesk, BytedeskTecnico]
+    env:
+      NOME: ${{ matrix.versao }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with: { repository: rustdesk/rustdesk, ref: "refs/tags/1.5.5", submodules: recursive, persist-credentials: false }
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with: { path: byte, persist-credentials: false }
+      - name: Tirar a pasta da Byte de dentro do codigo
+        shell: bash
+        run: mv byte "$RUNNER_TEMP/byte"
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with: { name: ponte, path: ./ }
+      - name: Aplicar a marca da Byte
+        shell: bash
+        env: { PYTHONUTF8: "1" }
+        run: |
+          python3 -m pip install pillow==10.4.0
+          python3 "$RUNNER_TEMP/byte/scripts/marca.py" . "$NOME"
+      - uses: KyleMayes/install-llvm-action@ebc0426251bc40c7cd31162802432c68818ab8f0 # v2.0.9
+        with: { version: "${{ env.LLVM_VERSION }}" }
+      - uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225 # v2.12.0
+        with: { channel: stable, flutter-version: "${{ env.FLUTTER_VERSION }}", architecture: x64 }
+      - name: Usar o motor Flutter do RustDesk
+        run: |
+          flutter doctor -v
+          flutter precache --windows
+          Invoke-WebRequest -Uri https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip -OutFile windows-x64-release.zip
+          if ((Get-FileHash windows-x64-release.zip -Algorithm SHA256).Hash -ne 'ec8cabf36ee4ff24c8d98de25b00e70781eb03876265aee84d0fe554a110036e') { throw 'windows-x64-release.zip: SHA-256 diferente' }
+          Expand-Archive -Path windows-x64-release.zip -DestinationPath windows-x64-release
+          mv -Force windows-x64-release/* C:/hostedtoolcache/windows/flutter/stable-${{ env.FLUTTER_VERSION }}-x64/bin/cache/artifacts/engine/windows-x64-release/
+      - name: Corrigir o Flutter
+        shell: bash
+        run: |
+          D=$(dirname "$(dirname "$(which flutter)")")
+          cp .github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff "$D"
+          cd "$D" && git apply flutter_3.24.4_dropdown_menu_enableFilter.diff
+      - working-directory: flutter
+        run: flutter pub get --enforce-lockfile
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
+        with: { toolchain: "1.75", targets: x86_64-pc-windows-msvc, components: rustfmt }
+      - uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2 # v11
+        with: { vcpkgDirectory: 'C:\vcpkg', vcpkgGitCommitId: "${{ env.VCPKG_COMMIT_ID }}", doNotCache: true }
+      - name: Bibliotecas de video
+        shell: bash
+        env: { VCPKG_DEFAULT_HOST_TRIPLET: x64-windows-static }
+        run: |
+          if ! $VCPKG_ROOT/vcpkg install --triplet x64-windows-static --x-install-root="$VCPKG_ROOT/installed"; then
+            find "${VCPKG_ROOT}/" -name "*.log" | while read -r f; do echo "== $f"; tail -60 "$f"; done
+            exit 1
+          fi
+      - name: Compilar
+        run: |
+          python3 .\build.py --portable --flutter --skip-portable-pack --hwcodec --vram
+          if ($LASTEXITCODE -ne 0) { throw 'Falha na compilacao' }
+          mv ./flutter/build/windows/x64/runner/Release ./rustdesk
+          Invoke-WebRequest -Uri https://github.com/rustdesk-org/rdev/releases/download/usbmmidd_v2/usbmmidd_v2.zip -OutFile usbmmidd_v2.zip
+          if ((Get-FileHash usbmmidd_v2.zip -Algorithm SHA256).Hash -ne '629b51e9944762bae73948171c65d09a79595cf4c771a82ebc003fbba5b24f51') { throw 'usbmmidd_v2.zip: SHA-256 diferente' }
+          Expand-Archive usbmmidd_v2.zip -DestinationPath .
+          Remove-Item -Path usbmmidd_v2\Win32 -Recurse
+          Remove-Item -Path "usbmmidd_v2\deviceinstaller64.exe", "usbmmidd_v2\deviceinstaller.exe", "usbmmidd_v2\usbmmidd.bat"
+          mv -Force .\usbmmidd_v2 ./rustdesk
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with: { name: privacidade, path: ./rustdesk }
+      - name: Empacotar em um unico arquivo
+        shell: bash
+        run: |
+          set -e
+          res=$(find . -name Runner.res | head -1); [ -n "$res" ] && cp "$res" ./libs/portable/Runner.res
+          python3 "$RUNNER_TEMP/byte/variantes/gerar.py" "$NOME" > ./rustdesk/custom_.txt
+          mv ./rustdesk/rustdesk.exe "./rustdesk/$NOME.exe"
+          ls -la ./rustdesk ./rustdesk/data/flutter_assets/assets/logo.png
+          sed -i '/dpiAware/d' res/manifest.xml
+          pushd ./libs/portable
+          pip3 install -r requirements.txt
+          python3 ./generate.py -f ../../rustdesk/ -o . -e "../../rustdesk/$NOME.exe"
+          popd
+          mkdir -p saida
+          mv ./target/release/rustdesk-portable-packer.exe "./saida/$NOME.exe"
+          cd saida && sha256sum "$NOME.exe" | tee "$NOME.sha256"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with: { name: "${{ matrix.versao }}", if-no-files-found: error, path: saida/ }
+
+  publicar:
+    name: Publicar versao de teste
+    needs: montar
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with: { path: saida, pattern: Bytedesk*, merge-multiple: true }
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          cp scripts/instalar-bytedesk.ps1 saida/
+          cat saida/*.sha256 && cat saida/*.sha256 > saida/SHA256SUMS.txt && rm saida/*.sha256
+          gh release create "v${RUSTDESK}-byte.${GITHUB_RUN_NUMBER}" saida/* --target "$GITHUB_SHA" --prerelease \
+            --title "Bytedesk ${RUSTDESK}-byte.${GITHUB_RUN_NUMBER} (piloto)" \
+            --notes "Versao de teste, sem assinatura digital. Baseada no RustDesk ${RUSTDESK} (AGPL-3.0). O codigo-fonte correspondente e este repositorio nesta tag mais https://github.com/rustdesk/rustdesk/tree/${RUSTDESK}"
