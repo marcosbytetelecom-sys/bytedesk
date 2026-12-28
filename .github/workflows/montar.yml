@@ -87,6 +87,10 @@ jobs:
           python3 "$RUNNER_TEMP/byte/scripts/marca.py" . "$NOME"
       - uses: KyleMayes/install-llvm-action@ebc0426251bc40c7cd31162802432c68818ab8f0 # v2.0.9
         with: { version: "${{ env.LLVM_VERSION }}" }
+      - name: Instalar unzip, usado pelo instalador do Flutter
+        run: |
+          choco install unzip -y --no-progress
+          if ($LASTEXITCODE -ne 0) { throw 'Falha ao instalar o unzip' }
       - uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225 # v2.12.0
         with: { channel: stable, flutter-version: "${{ env.FLUTTER_VERSION }}", architecture: x64 }
       - name: Usar o motor Flutter do RustDesk
