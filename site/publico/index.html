@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bytedesk Suporte</title>
+<meta name="description" content="Clique no computador que precisa de atendimento. O download começa sozinho.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Bytedesk Suporte: atendimento remoto da Byte">
+<meta property="og:description" content="Clique no computador que precisa de atendimento. O download começa sozinho.">
+<meta property="og:url" content="https://desk.bytetelecom.cloud/suporte">
+<meta property="og:image" content="https://desk.bytetelecom.cloud/previa.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/icone.png">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f7;color:#26282c;font:17px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:620px;margin:0 auto;padding:36px 22px 48px}
+.logo{display:block;width:230px;height:auto;margin-bottom:34px}
+h1{font-size:30px;line-height:1.2;margin:0 0 10px;text-wrap:balance}p{margin:0 0 16px}
+.botao{display:inline-block;background:#c2500a;color:#fff;text-decoration:none;font-weight:600;padding:13px 24px;border-radius:8px;margin:6px 0 28px}
+.botao:hover{background:#a34308}.botao:focus-visible{outline:3px solid #26282c;outline-offset:3px}
+ol{list-style:none;counter-reset:n;margin:0;padding:0;background:#fff;border:1px solid #dfe2e6;border-radius:12px}
+li{counter-increment:n;position:relative;padding:18px 20px 18px 64px}li+li{border-top:1px solid #e8eaed}
+li::before{content:counter(n);position:absolute;left:20px;top:18px;width:28px;height:28px;border-radius:50%;background:#fff1e6;color:#a34308;font-weight:700;text-align:center;line-height:28px}
+li b{display:block}
+.cuidado{margin-top:24px;padding:16px 20px;border-radius:12px;background:#fff7e0;border:1px solid #ecd9a0}
+a{color:#a34308}footer{margin-top:30px;font-size:14px;color:#5b6068}[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+<img class="logo" src="/logo.png" width="1002" height="240" alt="Byte, Gestão Estratégica de TI">
+<div id="pc">
+<h1 id="titulo">Bytedesk Suporte</h1>
+<p id="texto">Baixe o programa no computador que precisa de atendimento. Ele não é instalado, só executado.</p>
+<a class="botao" id="baixar" href="/BytedeskSuporte.exe" download>Baixar o Bytedesk Suporte</a>
+<ol>
+<li><b>Abra o arquivo BytedeskSuporte</b>Ele aparece no canto do navegador ou na pasta Downloads.</li>
+<li><b>Se o Windows mostrar um aviso azul</b>Clique em “Mais informações” e depois em “Executar assim mesmo”.</li>
+<li><b>Passe o ID e a senha ao técnico da Byte</b>Os dois aparecem na janela do programa. Para encerrar o acesso, clique em “Sair”.</li>
+</ol>
+</div>
+<div id="outro" hidden>
+<h1>Abra este link no computador</h1>
+<p>O Bytedesk Suporte funciona em computadores com Windows. Abra este mesmo endereço no computador que precisa de atendimento:</p>
+<p><b>desk.bytetelecom.cloud/suporte</b></p>
+</div>
+<div class="cuidado"><b>Só abra se você pediu atendimento à Byte.</b> Se alguém ligou sem você ter pedido, não passe o ID nem a senha. Confirme pelo telefone <a href="tel:+553125555529">(31) 2555-5529</a>.</div>
+<footer>Bytedesk é baseado no RustDesk, software livre (AGPL-3.0). <a href="https://github.com/marcosbytetelecom-sys/bytedesk">Código-fonte e licença</a></footer>
+</main>
+<script>
+var u = navigator.userAgent, win = /Windows NT/.test(u);
+if (!win) { document.getElementById('pc').hidden = true; document.getElementById('outro').hidden = false; }
+else if (/^\/suporte\/?$/.test(location.pathname)) {
+  document.getElementById('titulo').textContent = 'O download já começou';
+  document.getElementById('texto').textContent = 'Quando terminar, siga os passos abaixo. O programa não é instalado, só executado.';
+  document.getElementById('baixar').textContent = 'Não baixou? Clique aqui';
+  setTimeout(function () { location.href = '/BytedeskSuporte.exe'; }, 400);
+}
+</script>
+</body>
+</html>
