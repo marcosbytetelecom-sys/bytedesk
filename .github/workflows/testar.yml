@@ -14,7 +14,7 @@ jobs:
       - env: { GH_TOKEN: "${{ github.token }}", TAG: "${{ inputs.versao }}" }
         run: |
           gh release download $env:TAG -D app
-          Copy-Item scripts/instalar-bytedesk.ps1 app/ -Force
+          Copy-Item scripts/instalar-bytedesk.ps1, scripts/INSTALAR.cmd app/ -Force
           Push-Location app; Get-Content SHA256SUMS.txt; Get-FileHash *.exe | Format-Table Hash, Path -Wrap; Pop-Location
           mkdir fotos | Out-Null
       - name: Janelas
@@ -33,7 +33,7 @@ jobs:
       - name: Instalacao com senha
         run: |
           # a senha desta maquina descartavel e escondida do registro publico
-          $s = '' | powershell -ExecutionPolicy Bypass -File app\instalar-bytedesk.ps1 2>&1 | Out-String
+          $s = '' | cmd /c app\INSTALAR.cmd 2>&1 | Out-String
           ($s -replace '(?m)^(Senha:\s+)(\S+)', { $_.Groups[1].Value + '(' + $_.Groups[2].Value.Length + ' caracteres)' })
           Get-Service Bytedesk | Format-List Name, Status, StartType
           Get-ChildItem "$env:ProgramFiles\Bytedesk" | Select-Object -First 12 Name
