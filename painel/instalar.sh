@@ -38,7 +38,7 @@ voltar(){ echo; echo "== FALHOU: $1"; echo "== Voltando para o servidor atual"
   exit 1; }
 
 echo; echo "== Baixando as imagens (o servidor atual continua no ar)"
-for i in $(grep -oP '^\s+image: \K\S+' $AQUI/stack.yml); do docker image inspect $i >/dev/null 2>&1 || docker pull -q $i || { echo "Nao consegui baixar $i. Nada foi alterado."; exit 1; }; done
+for i in $(grep -oP '^\s+image: \K\S+' $AQUI/stack.yml); do case $i in bytedesk-painel:*) docker build -q -t $i $AQUI || { echo "Nao consegui montar $i. Nada foi alterado."; exit 1; }; continue;; esac; docker image inspect $i >/dev/null 2>&1 || docker pull -q $i || { echo "Nao consegui baixar $i. Nada foi alterado."; exit 1; }; done
 umask 077; mkdir -p $D/dados/rustdesk $D/mysql; chmod 755 $D/dados; cp $AQUI/stack.yml $AQUI/voltar.sh $D/
 S=$(openssl rand -base64 48 | tr -dc 'A-HJ-NP-Za-km-z2-9' | head -c 24)
 printf 'DB_PASSWORD=%s\nADMIN_USER=marcos\nADMIN_PASSWORD=%s\n' "$(openssl rand -hex 24)" "$S" > $D/.env

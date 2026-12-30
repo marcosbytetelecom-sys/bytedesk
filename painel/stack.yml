@@ -2,7 +2,8 @@
 # Publicado por instalar.sh; as senhas vem de /opt/bytedesk-painel/.env (somente root).
 services:
   painel:
-    image: ghcr.io/marcpope/cortendesk:1.24.3
+    # CortenDesk 1.24.3 com a marca ByteDesk, montada na propria VPS (Dockerfile)
+    image: bytedesk-painel:1.24.3-byte.1
     networks: [network_public, interna]
     ports:
       - { target: 21115, published: 21115, protocol: tcp, mode: host }
