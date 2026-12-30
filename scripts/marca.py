@@ -12,6 +12,7 @@ FONTE = "https://github.com/marcosbytetelecom-sys/bytedesk"
 def troca(arq, *pares):
     p = R / arq; t = p.read_bytes().decode("utf-8")
     for a, b in pares:
+        if "\r\n" in t: a, b = a.replace("\n", "\r\n"), b.replace("\n", "\r\n")
         if a not in t: sys.exit(f"ERRO: trecho nao encontrado em {arq}: {a}")
         t = t.replace(a, b)
     p.write_bytes(t.encode("utf-8"))
