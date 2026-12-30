@@ -1,0 +1,29 @@
+# Monta a imagem do painel com a marca ByteDesk sobre o CortenDesk oficial e testa com MySQL, como na VPS.
+name: Testar painel
+on:
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  painel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+      - run: |
+          docker build -t bytedesk-painel:teste painel
+          docker network create n; P=$(openssl rand -hex 16)
+          docker run -d --name db --network n -e MYSQL_DATABASE=c -e MYSQL_USER=c -e MYSQL_PASSWORD=$P -e MYSQL_RANDOM_ROOT_PASSWORD=1 mysql:8.4 >/dev/null
+          docker run -d --name painel --network n -p 8080:8080 -e APP_NAME=ByteDesk -e APP_URL=http://127.0.0.1:8080 -e APP_LOCALE=pt_BR -e DB_CONNECTION=mysql -e DB_HOST=db -e DB_DATABASE=c -e DB_USERNAME=c -e DB_PASSWORD=$P -e CORTENDESK_ADMIN_USER=teste -e CORTENDESK_ADMIN_PASSWORD=TesteLocal2026x bytedesk-painel:teste
+          for i in $(seq 60); do curl -fs -o /dev/null http://127.0.0.1:8080/login && break; sleep 3; done
+          docker logs painel 2>&1 | tail -5
+          pip install -q playwright pillow && playwright install --with-deps chromium >/dev/null
+          python3 painel/testar.py
+      - if: always()
+        run: |
+          python3 - <<'P'
+          import base64, glob, io, os
+          from PIL import Image
+          for f in sorted(glob.glob("fotos/*.png")):
+              b = io.BytesIO(); Image.open(f).convert("RGB").save(b, "JPEG", quality=80); t = base64.b64encode(b.getvalue()).decode()
+              for k in range(0, len(t), 4000): print("FOTO", os.path.basename(f)[:-4], t[k:k+4000])
+          P
