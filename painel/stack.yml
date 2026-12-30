@@ -1,0 +1,68 @@
+# Painel ByteDesk (CortenDesk) + servidor de conexao, em https://desk.bytetelecom.cloud
+# Publicado por instalar.sh; as senhas vem de /opt/bytedesk-painel/.env (somente root).
+services:
+  painel:
+    image: ghcr.io/marcpope/cortendesk:1.24.3
+    networks: [network_public, interna]
+    ports:
+      - { target: 21115, published: 21115, protocol: tcp, mode: host }
+      - { target: 21116, published: 21116, protocol: tcp, mode: host }
+      - { target: 21116, published: 21116, protocol: udp, mode: host }
+      - { target: 21117, published: 21117, protocol: tcp, mode: host }
+    environment:
+      APP_NAME: ByteDesk
+      APP_URL: https://desk.bytetelecom.cloud
+      APP_LOCALE: pt_BR
+      TZ: America/Sao_Paulo
+      DB_CONNECTION: mysql
+      # nome completo: "db" poderia cair no banco de outro sistema da rede publica
+      DB_HOST: bytedesk-painel_db
+      DB_DATABASE: cortendesk
+      DB_USERNAME: cortendesk
+      DB_PASSWORD: ${DB_PASSWORD:?}
+      CORTENDESK_ADMIN_USER: ${ADMIN_USER:?}
+      CORTENDESK_ADMIN_PASSWORD: ${ADMIN_PASSWORD:?}
+      CORTENDESK_CLIENT_URL_SCHEME: bytedesktecnico
+      CORTENDESK_RDGEN_URL: ""
+      CORTENDESK_DOWNLOADS_ON_LOGIN: "false"
+    volumes:
+      - /opt/bytedesk-painel/dados:/data
+    deploy:
+      replicas: 1
+      placement: { constraints: [node.role == manager] }
+      resources: { limits: { memory: 1024M, cpus: "1.50" } }
+      update_config: { order: stop-first }
+      labels:
+        - traefik.enable=true
+        - traefik.docker.network=network_public
+        # tudo do endereco, menos a pagina de download e as APIs de automacao e interna
+        - "traefik.http.routers.bytedesk-painel.rule=Host(`desk.bytetelecom.cloud`) && !(Path(`/suporte`) || Path(`/suporte/`) || Path(`/BytedeskSuporte.exe`) || Path(`/ByteDesk-Suporte-Rapido.exe`) || Path(`/logo.png`) || Path(`/icone.png`) || Path(`/previa.png`) || PathPrefix(`/api/v1`) || PathPrefix(`/api/server/`))"
+        - traefik.http.routers.bytedesk-painel.priority=1000
+        - traefik.http.routers.bytedesk-painel.entrypoints=websecure
+        - traefik.http.routers.bytedesk-painel.tls.certresolver=letsencryptresolver
+        - traefik.http.routers.bytedesk-painel.service=bytedesk-painel
+        - "traefik.http.routers.bytedesk-painel-http.rule=Host(`desk.bytetelecom.cloud`) && !(Path(`/suporte`) || Path(`/suporte/`) || Path(`/BytedeskSuporte.exe`) || Path(`/ByteDesk-Suporte-Rapido.exe`))"
+        - traefik.http.routers.bytedesk-painel-http.priority=1000
+        - traefik.http.routers.bytedesk-painel-http.entrypoints=web
+        - traefik.http.routers.bytedesk-painel-http.middlewares=bytedesk-painel-https
+        - traefik.http.routers.bytedesk-painel-http.service=bytedesk-painel
+        - traefik.http.middlewares.bytedesk-painel-https.redirectscheme.scheme=https
+        - traefik.http.services.bytedesk-painel.loadbalancer.server.port=8080
+  db:
+    image: mysql:8.4
+    command: --binlog-expire-logs-seconds=259200 --performance-schema=OFF --innodb-buffer-pool-size=128M
+    networks: [interna]
+    environment:
+      MYSQL_DATABASE: cortendesk
+      MYSQL_USER: cortendesk
+      MYSQL_PASSWORD: ${DB_PASSWORD:?}
+      MYSQL_RANDOM_ROOT_PASSWORD: "1"
+    volumes:
+      - /opt/bytedesk-painel/mysql:/var/lib/mysql
+    deploy:
+      replicas: 1
+      placement: { constraints: [node.role == manager] }
+      resources: { limits: { memory: 768M, cpus: "1.00" } }
+networks:
+  network_public: { external: true }
+  interna: {}
