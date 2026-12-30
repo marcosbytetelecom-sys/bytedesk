@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bytedesk Suporte</title>
+<title>ByteDesk Suporte Rápido</title>
 <meta name="description" content="Clique no computador que precisa de atendimento. O download começa sozinho.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Bytedesk Suporte: atendimento remoto da Byte">
+<meta property="og:title" content="ByteDesk Suporte Rápido: atendimento remoto da Byte">
 <meta property="og:description" content="Clique no computador que precisa de atendimento. O download começa sozinho.">
 <meta property="og:url" content="https://desk.bytetelecom.cloud/suporte">
 <meta property="og:image" content="https://desk.bytetelecom.cloud/previa.png">
@@ -32,22 +32,22 @@ a{color:#a34308}footer{margin-top:30px;font-size:14px;color:#5b6068}[hidden]{dis
 <main>
 <img class="logo" src="/logo.png" width="1002" height="240" alt="Byte, Gestão Estratégica de TI">
 <div id="pc">
-<h1 id="titulo">Bytedesk Suporte</h1>
+<h1 id="titulo">ByteDesk Suporte Rápido</h1>
 <p id="texto">Baixe o programa no computador que precisa de atendimento. Ele não é instalado, só executado.</p>
-<a class="botao" id="baixar" href="/BytedeskSuporte.exe" download>Baixar o Bytedesk Suporte</a>
+<a class="botao" id="baixar" href="/ByteDesk-Suporte-Rapido.exe" download>Baixar o ByteDesk Suporte Rápido</a>
 <ol>
-<li><b>Abra o arquivo BytedeskSuporte</b>Ele aparece no canto do navegador ou na pasta Downloads.</li>
+<li><b>Abra o arquivo ByteDesk-Suporte-Rapido</b>Ele aparece no canto do navegador ou na pasta Downloads.</li>
 <li><b>Se o Windows mostrar um aviso azul</b>Clique em “Mais informações” e depois em “Executar assim mesmo”.</li>
 <li><b>Passe o ID e a senha ao técnico da Byte</b>Os dois aparecem na janela do programa. Para encerrar o acesso, clique em “Sair”.</li>
 </ol>
 </div>
 <div id="outro" hidden>
 <h1>Abra este link no computador</h1>
-<p>O Bytedesk Suporte funciona em computadores com Windows. Abra este mesmo endereço no computador que precisa de atendimento:</p>
+<p>O ByteDesk Suporte Rápido funciona em computadores com Windows. Abra este mesmo endereço no computador que precisa de atendimento:</p>
 <p><b>desk.bytetelecom.cloud/suporte</b></p>
 </div>
 <div class="cuidado"><b>Só abra se você pediu atendimento à Byte.</b> Se alguém ligou sem você ter pedido, não passe o ID nem a senha. Confirme pelo telefone <a href="tel:+553125555529">(31) 2555-5529</a>.</div>
-<footer>Bytedesk é baseado no RustDesk, software livre (AGPL-3.0). <a href="https://github.com/marcosbytetelecom-sys/bytedesk">Código-fonte e licença</a></footer>
+<footer>ByteDesk é baseado no RustDesk, software livre (AGPL-3.0). <a href="https://github.com/marcosbytetelecom-sys/bytedesk">Código-fonte e licença</a></footer>
 </main>
 <script>
 var u = navigator.userAgent, win = /Windows NT/.test(u);
@@ -56,7 +56,7 @@ else if (/^\/suporte\/?$/.test(location.pathname)) {
   document.getElementById('titulo').textContent = 'O download já começou';
   document.getElementById('texto').textContent = 'Quando terminar, siga os passos abaixo. O programa não é instalado, só executado.';
   document.getElementById('baixar').textContent = 'Não baixou? Clique aqui';
-  setTimeout(function () { location.href = '/BytedeskSuporte.exe'; }, 400);
+  setTimeout(function () { location.href = '/ByteDesk-Suporte-Rapido.exe'; }, 400);
 }
 </script>
 </body>

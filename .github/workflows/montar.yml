@@ -66,7 +66,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        versao: [BytedeskSuporte, Bytedesk, BytedeskTecnico]
+        versao: [ByteDesk-Suporte-Rapido, ByteDesk, ByteDeskTecnico]
     env:
       NOME: ${{ matrix.versao }}
     steps:
@@ -162,11 +162,11 @@ jobs:
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-        with: { path: saida, pattern: Bytedesk*, merge-multiple: true }
+        with: { path: saida, pattern: ByteDesk*, merge-multiple: true }
       - env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          cp scripts/instalar-bytedesk.ps1 saida/
+          cp scripts/instalar-bytedesk.ps1 scripts/INSTALAR.cmd saida/
           cat saida/*.sha256 && cat saida/*.sha256 > saida/SHA256SUMS.txt && rm saida/*.sha256
           gh release create "v${RUSTDESK}-byte.${GITHUB_RUN_NUMBER}" saida/* --target "$GITHUB_SHA" --prerelease \
-            --title "Bytedesk ${RUSTDESK}-byte.${GITHUB_RUN_NUMBER} (piloto)" \
+            --title "ByteDesk ${RUSTDESK}-byte.${GITHUB_RUN_NUMBER} (piloto)" \
             --notes "Versao de teste, sem assinatura digital. Baseada no RustDesk ${RUSTDESK} (AGPL-3.0). O codigo-fonte correspondente e este repositorio nesta tag mais https://github.com/rustdesk/rustdesk/tree/${RUSTDESK}"

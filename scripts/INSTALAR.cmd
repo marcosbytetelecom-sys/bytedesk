@@ -1,6 +1,6 @@
 @echo off
-title Instalar Bytedesk
-if not exist "%~dp0Bytedesk.exe" goto falta
+title Instalar ByteDesk
+if not exist "%~dp0ByteDesk.exe" goto falta
 if not exist "%~dp0instalar-bytedesk.ps1" goto falta
 net session >nul 2>&1
 if %errorlevel% neq 0 (
