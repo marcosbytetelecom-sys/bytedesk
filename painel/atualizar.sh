@@ -13,7 +13,7 @@ echo "== Montando $I (o painel continua no ar)"
 docker build -q -t "$I" "$T" || { echo "Nao consegui montar. Nada foi alterado."; exit 1; }
 cp -a $D/stack.yml $D/stack.yml.anterior; cp "$T/stack.yml" "$T/voltar.sh" $D/
 set -a; . $D/.env; set +a
-publicar(){ docker stack deploy --detach=true --resolve-image never -c $D/stack.yml bytedesk-painel >/dev/null; }
+publicar(){ docker stack deploy --detach=true --resolve-image changed -c $D/stack.yml bytedesk-painel >/dev/null; }
 pronto(){ local W; for i in $(seq 50); do sleep 4
   [ "$(docker ps -q --filter name=${S}. --filter health=healthy --filter ancestor=$1 | wc -l)" -ge 1 ] || continue
   W=$(curl -sk --max-time 5 --resolve $HOST:443:127.0.0.1 https://$HOST/login) && grep -q 'name="username"' <<<"$W" && return 0; done; return 1; }

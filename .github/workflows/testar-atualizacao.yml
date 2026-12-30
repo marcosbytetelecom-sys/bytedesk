@@ -1,0 +1,29 @@
+# Ensaia painel/atualizar.sh em uma replica: painel oficial no ar, troca pela versao ByteDesk e volta automatica.
+name: Testar atualizacao do painel
+on:
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  ensaio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+      - run: |
+          sudo -i bash -s "$PWD" "$GITHUB_SHA" <<'S'
+          cd "$1"; SHA=$2; docker swarm init --advertise-addr 127.0.0.1 >/dev/null; docker network create -d overlay --attachable network_public >/dev/null
+          docker service create -q --detach=true --name traefik_traefik --network network_public --publish mode=host,target=80,published=80 --publish mode=host,target=443,published=443 --mount type=bind,src=/var/run/docker.sock,dst=/var/run/docker.sock traefik:v3.6.6 --providers.swarm=true --providers.swarm.exposedbydefault=false --providers.swarm.network=network_public --entrypoints.web.address=:80 --entrypoints.websecure.address=:443
+          D=/opt/bytedesk-painel; mkdir -p $D/dados $D/mysql
+          printf 'DB_PASSWORD=%s\nADMIN_USER=marcos\nADMIN_PASSWORD=%s\n' $(openssl rand -hex 16) $(openssl rand -hex 16) > $D/.env
+          sed 's#bytedesk-painel:1.24.3-byte.1#ghcr.io/marcpope/cortendesk:1.24.3#' painel/stack.yml > $D/stack.yml
+          set -a; . $D/.env; set +a; docker stack deploy --detach=true -c $D/stack.yml bytedesk-painel
+          tela(){ curl -sk --max-time 5 --resolve desk.bytetelecom.cloud:443:127.0.0.1 https://desk.bytetelecom.cloud/login | grep -oE 'Corten<span>|Byte<span>' | head -1; }
+          for i in $(seq 60); do [ -n "$(tela)" ] && break; sleep 4; done
+          echo "ANTES: $(tela)"; K=$(sha256sum < $D/dados/rustdesk/id_ed25519); B=$(docker ps -qf name=bytedesk-painel_db)
+          echo "##### ATUALIZAR"; bash painel/atualizar.sh $SHA; echo "saida=$?"; echo "DEPOIS: $(tela)"
+          [ "$K" = "$(sha256sum < $D/dados/rustdesk/id_ed25519)" ] && echo CHAVE_MANTIDA; [ "$B" = "$(docker ps -qf name=bytedesk-painel_db)" ] && echo BANCO_NAO_REINICIOU
+          echo "##### FALHA FORCADA"; mkdir /tmp/f; cp painel/atualizar.sh /tmp/f/
+          sed -i 's#^docker build -q.*#docker pull -q alpine:3 >/dev/null; I=alpine:3; sed -i "s|bytedesk-painel:1.24.3-byte.1|alpine:3|" "$T/stack.yml"#; s/seq 50/seq 12/' /tmp/f/atualizar.sh
+          sed -i 's/seq 12); do sleep 4/seq 25); do sleep 4/' /tmp/f/atualizar.sh
+          bash /tmp/f/atualizar.sh $SHA; echo "saida=$?"; echo "FINAL: $(tela)"
+          S
