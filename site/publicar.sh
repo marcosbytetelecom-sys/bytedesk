@@ -13,4 +13,6 @@ cp "$T/nginx.conf" "$T/stack.yml" "$D/"; cp "$T"/publico/* "$D/publico/"
 install -m 644 "$T/ByteDesk-Suporte-Rapido.exe" "$D/publico/.novo" && mv "$D/publico/.novo" "$D/publico/ByteDesk-Suporte-Rapido.exe"
 echo "$TAG" > "$D/VERSAO"; chmod -R a+rX "$D"
 docker stack deploy -c "$D/stack.yml" bytedesk-site
+# reinicia para o nginx ler o nginx.conf novo
+docker service update --force -q bytedesk-site_web >/dev/null
 echo PUBLICADO
